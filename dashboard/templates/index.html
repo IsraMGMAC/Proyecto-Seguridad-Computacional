@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SOC WiFi Monitor</title>
+
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #e5e7eb;
+            font-family: Arial, sans-serif;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .card-wide {
+            grid-column: 1 / -1;
+        }
+
+        .banner {
+            background: #111827;
+            border: 1px solid #334155;
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin: 10px 20px 0 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .stats-block {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .stats-extra {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #334155;
+        }
+
+        .status-normal {
+            color: #22c55e;
+        }
+
+        .status-anomaly {
+            color: #ef4444;
+        }
+
+        ul {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>🛡️ WiFi Security SOC Dashboard</h1>
+
+<div class="banner">
+    <strong>🤖 IA:</strong>
+    <span id="mlBanner" class="status-normal">OK</span>
+</div>
+
+<div id="alertBox" style="
+    display:none;
+    background:#7f1d1d;
+    color:white;
+    padding:10px;
+    margin:10px;
+    border-radius:8px;
+    font-weight:bold;">
+</div>
+
+<div class="container">
+
+    <!-- 📊 TRAFICO -->
+    <div class="card">
+        <h2>📊 Tráfico</h2>
+        <canvas id="trafficChart"></canvas>
+    </div>
+
+    <!-- 👥 USUARIOS -->
+    <div class="card">
+        <h2>👥 Usuarios</h2>
+        <canvas id="usersChart"></canvas>
+    </div>
+
+    <!-- 📡 DISPOSITIVOS -->
+    <div class="card">
+        <h2>📡 Dispositivos</h2>
+        <div class="stats-grid">
+            <div class="stats-block">
+                <strong>Conectados</strong>
+                <ul id="macList"></ul>
+            </div>
+            <div class="stats-block">
+                <strong>Desconectados</strong>
+                <ul id="offlineMacList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>🚀 Top 5 por minuto</h2>
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+                <tr>
+                    <th style="text-align:left; border-bottom:1px solid #334155; padding:6px;">MAC</th>
+                    <th style="text-align:left; border-bottom:1px solid #334155; padding:6px;">Bytes</th>
+                </tr>
+            </thead>
+            <tbody id="topTalkersBody"></tbody>
+        </table>
+    </div>
+
+
+    <!-- 📈 ESTADISTICAS -->
+    <div class="card">
+        <h2>📈 Estadística</h2>
+        <div class="stats-grid">
+            <div class="stats-block">
+                <strong>Usuarios</strong>
+                <p>Actual: <span id="currentUsers"></span></p>
+                <p>Promedio: <span id="mean"></span></p>
+                <p>Desviación: <span id="std"></span></p>
+                <p>Z-score: <span id="zscore"></span></p>
+            </div>
+            <div class="stats-block">
+                <strong>Tráfico</strong>
+                <p>Promedio: <span id="pMean"></span></p>
+                <p>Desviación: <span id="pStd"></span></p>
+                <p>Actual: <span id="pCurrent"></span></p>
+                <p>Z-score paquetes: <span id="pZscore"></span></p>
+            </div>
+        </div>
+
+        <div class="stats-extra">
+            <p>Media móvil: <span id="ma"></span></p>
+            <p>Entropía: <span id="entropy"></span></p>
+            <p>Derivada: <span id="derivative"></span></p>
+        </div>
+    </div>
+
+    <div class="card card-wide">
+        <h2>🚨 Historial de alertas</h2>
+        <table id="alertHistory" style="width:100%; border-collapse:collapse;">
+            <thead>
+                <tr>
+                    <th style="text-align:left; border-bottom:1px solid #334155; padding:6px;">Hora</th>
+                    <th style="text-align:left; border-bottom:1px solid #334155; padding:6px;">Tipo</th>
+                    <th style="text-align:left; border-bottom:1px solid #334155; padding:6px;">Mensaje</th>
+                </tr>
+            </thead>
+            <tbody id="alertHistoryBody"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script src="/static/dashboard.js"></script>
+
+</body>
+</html>
